@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Arc Reactor Energy Panel - Code Red</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Light starfield background layer -->
+    <div class="container">
+        <div id="stars"></div>
+        <div id="stars2"></div>
+        <div id="stars3"></div>
+    </div>
+    <div class="app-shell">
+        <header class="app-header">
+            <div class="title-group">
+                <h1>Arc Reactor Energy Panel</h1>
+                <p class="subtitle">Team Code Red • Live Reactor Telemetry Console</p>
+            </div>
+            <div class="reactor-status" id="reactorStatusBadge">
+                <span class="status-dot"></span>
+                <span id="reactorStatusText">Idle</span>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <section class="panel panel-primary">
+                <h2>Core Output</h2>
+                <div class="core-top">
+                    <div class="core-visual" id="arcCore" style="--output-angle:-90deg; --output-sweep:0deg;">
+                        <div class="arc-ring" aria-hidden="true"></div>
+                        <div class="arc-marker" aria-hidden="true">
+                            <span class="arc-marker-dot"></span>
+                        </div>
+                        <img class="core-image" src="sigma.png" alt="Arc reactor core">
+                        <div class="arc-center-label" aria-live="polite">
+                            <span class="arc-center-value">
+                                <span class="counter-container" id="corePercentLabel" aria-label="Current output percentage"></span>
+                                <span class="arc-unit">%</span>
+                            </span>
+                            <span class="arc-center-caption">OUTPUT</span>
+                        </div>
+                    </div>
+
+                    <div class="core-gauges">
+                        <div class="gauge">
+                            <div class="gauge-label">
+                                <span>Current Output</span>
+                                <span id="currentOutputLabel">0%</span>
+                            </div>
+                            <div class="gauge-bar">
+                                <div class="gauge-fill" id="currentOutputBar"></div>
+                            </div>
+                        </div>
+                        <div class="gauge">
+                            <div class="gauge-label">
+                                <span>Thermal Load</span>
+                                <span id="thermalLoadLabel">0°C</span>
+                            </div>
+                            <div class="gauge-bar gauge-bar-heat">
+                                <div class="gauge-fill" id="thermalLoadBar"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="core-readouts">
+                    <div class="readout">
+                        <span class="readout-label">Arc Stability</span>
+                        <span class="readout-value" id="stabilityReadout">100%</span>
+                    </div>
+                    <div class="readout">
+                        <span class="readout-label">Estimated Runtime</span>
+                        <span class="readout-value" id="runtimeReadout">0 min</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel panel-controls">
+                <h2>Control Console</h2>
+                <form id="controlForm" novalidate>
+                    <div class="field-group">
+                        <label for="targetOutput">
+                            Target Output (%)
+                            <span class="hint">0 – 150</span>
+                        </label>
+                        <div class="field-with-slider">
+                            <input type="number" id="targetOutput" name="targetOutput" min="0" max="150" step="1" required>
+                            <input type="range" id="targetOutputSlider" min="0" max="150" step="1" value="0">
+                        </div>
+                        <p class="field-error" id="targetOutputError"></p>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="coolantLevel">
+                            Coolant Level (%)
+                            <span class="hint">10 – 100</span>
+                        </label>
+                        <input type="range" id="coolantLevel" name="coolantLevel" min="10" max="100" step="1" value="75">
+                        <div class="inline-metric">
+                            <span>Current Coolant</span>
+                            <span id="coolantLabel">75%</span>
+                        </div>
+                    </div>
+
+                    <div class="field-group toggle-row">
+                        <label class="toggle">
+                            <input type="checkbox" id="emergencyMode">
+                            <span class="toggle-track">
+                                <span class="toggle-thumb"></span>
+                            </span>
+                            <span class="toggle-label">Emergency Overdrive</span>
+                        </label>
+                        <p class="hint">Allows output above 100%, increases thermal load.</p>
+                    </div>
+
+                    <div class="actions-row">
+                        <button type="button" id="shutdownBtn" class="btn btn-secondary">Shutdown</button>
+                        <button type="submit" class="btn btn-primary">Apply Settings</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="panel panel-allocation" aria-labelledby="allocationTitle">
+                <h2 id="allocationTitle">Energy Allocation</h2>
+
+                <div class="alloc-summary">
+                    <div class="alloc-metric">
+                        <span class="alloc-label">Total Available</span>
+                        <span class="alloc-value"><span id="totalEnergyValue">100</span> units</span>
+                    </div>
+                    <div class="alloc-metric">
+                        <span class="alloc-label">Allocated</span>
+                        <span class="alloc-value"><span id="usedEnergyValue">0</span> units</span>
+                    </div>
+                    <div class="alloc-metric">
+                        <span class="alloc-label">Remaining</span>
+                        <span class="alloc-value alloc-value-remaining"><span id="remainingEnergyValue">100</span> units</span>
+                    </div>
+                </div>
+
+                <div class="alloc-balance">
+                    <div class="alloc-balance-bar" aria-hidden="true">
+                        <div class="alloc-balance-fill" id="energyBalanceFill"></div>
+                    </div>
+                    <p class="field-error" id="allocationError" role="status" aria-live="polite"></p>
+                </div>
+
+                <div class="alloc-rows" id="allocationRows">
+                    <div class="alloc-row" data-subsystem="propulsion">
+                        <div class="alloc-left">
+                            <span class="alloc-name">Propulsion</span>
+                            <span class="alloc-status" id="status-propulsion">Standby</span>
+                        </div>
+                        <div class="alloc-controls">
+                            <button type="button" class="btn btn-ghost alloc-btn" data-action="dec" aria-label="Decrease Propulsion">−</button>
+                            <input class="alloc-input" type="number" min="0" step="1" inputmode="numeric" value="25" aria-label="Propulsion units">
+                            <button type="button" class="btn btn-ghost alloc-btn" data-action="inc" aria-label="Increase Propulsion">+</button>
+                        </div>
+                        <div class="alloc-right">
+                            <span class="alloc-eff" id="eff-propulsion">0%</span>
+                            <div class="alloc-meter" aria-hidden="true">
+                                <div class="alloc-meter-fill" id="meter-propulsion"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alloc-row" data-subsystem="defense">
+                        <div class="alloc-left">
+                            <span class="alloc-name">Defense</span>
+                            <span class="alloc-status" id="status-defense">Standby</span>
+                        </div>
+                        <div class="alloc-controls">
+                            <button type="button" class="btn btn-ghost alloc-btn" data-action="dec" aria-label="Decrease Defense">−</button>
+                            <input class="alloc-input" type="number" min="0" step="1" inputmode="numeric" value="15" aria-label="Defense units">
+                            <button type="button" class="btn btn-ghost alloc-btn" data-action="inc" aria-label="Increase Defense">+</button>
+                        </div>
+                        <div class="alloc-right">
+                            <span class="alloc-eff" id="eff-defense">0%</span>
+                            <div class="alloc-meter" aria-hidden="true">
+                                <div class="alloc-meter-fill" id="meter-defense"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alloc-row" data-subsystem="navigation">
+                        <div class="alloc-left">
+                            <span class="alloc-name">Navigation</span>
+                            <span class="alloc-status" id="status-navigation">Standby</span>
+                        </div>
+                        <div class="alloc-controls">
+                            <button type="button" class="btn btn-ghost alloc-btn" data-action="dec" aria-label="Decrease Navigation">−</button>
+                            <input class="alloc-input" type="number" min="0" step="1" inputmode="numeric" value="10" aria-label="Navigation units">
+                            <button type="button" class="btn btn-ghost alloc-btn" data-action="inc" aria-label="Increase Navigation">+</button>
+                        </div>
+                        <div class="alloc-right">
+                            <span class="alloc-eff" id="eff-navigation">0%</span>
+                            <div class="alloc-meter" aria-hidden="true">
+                                <div class="alloc-meter-fill" id="meter-navigation"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alloc-row" data-subsystem="communication">
+                        <div class="alloc-left">
+                            <span class="alloc-name">Communication</span>
+                            <span class="alloc-status" id="status-communication">Standby</span>
+                        </div>
+                        <div class="alloc-controls">
+                            <button type="button" class="btn btn-ghost alloc-btn" data-action="dec" aria-label="Decrease Communication">−</button>
+                            <input class="alloc-input" type="number" min="0" step="1" inputmode="numeric" value="10" aria-label="Communication units">
+                            <button type="button" class="btn btn-ghost alloc-btn" data-action="inc" aria-label="Increase Communication">+</button>
+                        </div>
+                        <div class="alloc-right">
+                            <span class="alloc-eff" id="eff-communication">0%</span>
+                            <div class="alloc-meter" aria-hidden="true">
+                                <div class="alloc-meter-fill" id="meter-communication"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alloc-actions">
+                    <button type="button" class="btn btn-secondary" id="resetAllocationBtn">Reset</button>
+                    <button type="button" class="btn btn-primary" id="optimizeAllocationBtn">Optimize</button>
+                </div>
+            </section>
+
+            <section class="panel panel-log">
+                <h2>Event Log</h2>
+                <div class="log-header">
+                    <span>Most recent events</span>
+                    <button type="button" class="btn btn-ghost" id="clearLogBtn">Clear</button>
+                </div>
+                <ul class="log-list" id="eventLog"></ul>
+            </section>
+        </main>
+
+        <footer class="app-footer">
+            <span>Reactor Core v2.6 • Simulation Only</span>
+            <span id="footerStatus">Waiting for operator input…</span>
+        </footer>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
